@@ -119,3 +119,26 @@ BERTurk makes 303 errors vs 547 for TF-IDF; 187 of its 303 errors (62%) are also
   Better context helps BERTurk avoid flagging harmless tweets; it does not yet help find hidden offense.
 - Seed averaging and threshold tuning both give ≤0.001 → **week 4 uses the plain setting**
   (lr 2e-5, 3 epochs, threshold 0.5, 3 seeds) on the official test set, run once.
+
+## Week 4: Official test set (run once)
+
+**Protocol, fixed before looking at test:** the week-2 main setting, unchanged by week 3
+(lr 2e-5, 3 epochs, batch 32, max_length 128, no class weight, threshold 0.5, last-epoch model),
+retrained on `train` with seeds 42, 43, 44 and scored once on the official OffensEval-2020 Turkish
+test set (3,528 tweets, 716 OFF = 20.3%). Week-2 models were not saved, so they are retrained; the
+`final` tag keeps these files apart and their dev scores double as a reproducibility check.
+TF-IDF `tfidf_char_bal` (trained on `train` only, as in week 1) is scored on the same test set.
+No setting is changed after seeing these numbers.
+
+Runs: `notebooks/04_kaggle_test.ipynb` (Kaggle, `finetune.py --tag final --eval-test --seeds 42 43 44`),
+then locally `baselines.py --split test` and `test_report.py` (writes `results/test_report/`).
+
+| Model | Seeds | Test macro-F1 | 95% CI | Acc | OFF P / R | Dev macro-F1 (same runs) |
+|-------|-------|---------------|--------|-----|-----------|--------------------------|
+| majority | – | | – | | | 0.4466 |
+| tfidf_char_bal | – | | – | | | 0.7498 |
+| **BERTurk, main setting** | 42, 43, 44 | | | | | |
+| Galileo (published best, OffensEval 2020) | – | 0.8258 | – | – | – | – |
+
+## Takeaways (week 4)
+- _to be written from the results_

@@ -5,7 +5,9 @@ data order, dropout). Reporting mean ± std over seeds shows whether a differenc
 between two settings is bigger than the seed noise.
 
 Run:  uv run python -m turkish_offensive_clf.summarize
+Week 4 (test split):  uv run python -m turkish_offensive_clf.summarize --split test
 """
+import argparse
 import json
 import re
 from pathlib import Path
@@ -38,7 +40,9 @@ def load_runs(split: str = "dev") -> pd.DataFrame:
 
 
 def main() -> None:
-    runs = load_runs()
+    p = argparse.ArgumentParser()
+    p.add_argument("--split", choices=["dev", "test"], default="dev")
+    runs = load_runs(p.parse_args().split)
     if runs.empty:
         print("no runs found in results/")
         return

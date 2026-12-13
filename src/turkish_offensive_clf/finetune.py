@@ -10,6 +10,10 @@ Run (from the repo root):
     PYTHONPATH=src python -m turkish_offensive_clf.finetune --class-weight balanced --seeds 42
 Quick smoke test (tiny subset, 1 epoch, result names start with "smoke_"):
     PYTHONPATH=src python -m turkish_offensive_clf.finetune --limit 500 --epochs 1 --seeds 1
+
+Week 4 (final test-set evaluation, run once): same main setting, plus --eval-test, which
+also scores the final model on test.parquet. The tag keeps these files apart from week 2:
+    PYTHONPATH=src python -m turkish_offensive_clf.finetune --tag final --eval-test --seeds 42 43 44
 """
 import argparse
 import glob
@@ -82,7 +86,23 @@ def run_name(args, seed: int) -> str:
     return name
 
 
-def train_one(args, seed: int, train_df: pd.DataFrame, dev_df: pd.DataFrame, tokenizer) -> dict:
+def predict_and_save(trainer, ds, df: pd.DataFrame, name: str, split: str, extra: dict) -> dict:
+    """Score the final model on one split, save results/<name>_<split>.json and the per-tweet preds."""
+    logits = trainer.predict(ds).predictions
+    probs = torch.softmax(torch.tensor(logits, dtype=torch.float), dim=-1)[:, 1].numpy()
+    preds = (probs >= 0.5).astype(int)  # fixed threshold 0.5 (week 3: tuning did not help)
+    result = evaluate(df["label"].to_numpy(), preds, name, split, extra=extra)
+
+    # Per-tweet probabilities: dev ones for error analysis (week 3), test ones for week 4.
+    PREDS_DIR.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({
+        "text": df["text"], "label": df["label"], "prob_off": probs.round(4), "pred": preds,
+    }).to_parquet(PREDS_DIR / f"{name}_{split}.parquet", index=False)
+    return result
+
+
+def train_one(args, seed: int, train_df: pd.DataFrame, dev_df: pd.DataFrame, tokenizer,
+              test_df: pd.DataFrame | None = None) -> dict:
     set_seed(seed)  # python, numpy and torch RNGs -> same seed = same run
     name = run_name(args, seed)
     print(f"\n===== {name} =====")
@@ -92,10 +112,11 @@ def train_one(args, seed: int, train_df: pd.DataFrame, dev_df: pd.DataFrame, tok
         # tweet, which is much faster than padding everything to 128.
         return tokenizer(batch["text"], truncation=True, max_length=args.max_length)
 
-    train_ds = Dataset.from_pandas(train_df, preserve_index=False).map(tokenize, batched=True)
-    dev_ds = Dataset.from_pandas(dev_df, preserve_index=False).map(tokenize, batched=True)
-    train_ds = train_ds.rename_column("label", "labels").remove_columns(["text"])
-    dev_ds = dev_ds.rename_column("label", "labels").remove_columns(["text"])
+    def to_ds(df: pd.DataFrame) -> Dataset:
+        ds = Dataset.from_pandas(df, preserve_index=False).map(tokenize, batched=True)
+        return ds.rename_column("label", "labels").remove_columns(["text"])
+
+    train_ds, dev_ds = to_ds(train_df), to_ds(dev_df)
 
     model = AutoModelForSequenceClassification.from_pretrained(
         args.model, num_labels=2, id2label={0: "NOT", 1: "OFF"}, label2id={"NOT": 0, "OFF": 1}
@@ -146,34 +167,26 @@ def train_one(args, seed: int, train_df: pd.DataFrame, dev_df: pd.DataFrame, tok
 
     # Final model (after the last epoch, NOT the best epoch: picking the best epoch on dev
     # and then reporting dev would be optimistic).
-    logits = trainer.predict(dev_ds).predictions
-    probs = torch.softmax(torch.tensor(logits, dtype=torch.float), dim=-1)[:, 1].numpy()
-    preds = (probs >= 0.5).astype(int)
-
     curve = [round(h["eval_macro_f1"], 4) for h in trainer.state.log_history if "eval_macro_f1" in h]
-    result = evaluate(
-        dev_df["label"].to_numpy(), preds, name, "dev",
-        extra={
-            "base_model": args.model,
-            "seed": seed,
-            "lr": args.lr,
-            "epochs": args.epochs,
-            "batch_size": args.batch_size,
-            "max_length": args.max_length,
-            "warmup_ratio": args.warmup_ratio,
-            "weight_decay": args.weight_decay,
-            "class_weight": args.class_weight,
-            "dev_macro_f1_per_epoch": curve,
-            "train_seconds": train_seconds,
-            "gpu": f"{n_gpu}x {torch.cuda.get_device_name(0)}" if torch.cuda.is_available() else "cpu",
-        },
-    )
+    extra = {
+        "base_model": args.model,
+        "seed": seed,
+        "lr": args.lr,
+        "epochs": args.epochs,
+        "batch_size": args.batch_size,
+        "max_length": args.max_length,
+        "warmup_ratio": args.warmup_ratio,
+        "weight_decay": args.weight_decay,
+        "class_weight": args.class_weight,
+        "dev_macro_f1_per_epoch": curve,
+        "train_seconds": train_seconds,
+        "gpu": f"{n_gpu}x {torch.cuda.get_device_name(0)}" if torch.cuda.is_available() else "cpu",
+    }
+    result = predict_and_save(trainer, dev_ds, dev_df, name, "dev", extra)
 
-    # Keep per-tweet probabilities for error analysis + threshold tuning in week 3.
-    PREDS_DIR.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame({
-        "text": dev_df["text"], "label": dev_df["label"], "prob_off": probs.round(4), "pred": preds,
-    }).to_parquet(PREDS_DIR / f"{name}_dev.parquet", index=False)
+    # Week 4: the same final model on the official test set. Nothing is tuned on these numbers.
+    if test_df is not None:
+        predict_and_save(trainer, to_ds(test_df), test_df, name, "test", extra)
 
     if args.save_model:
         out = Path("models") / name
@@ -201,19 +214,26 @@ def main() -> None:
     p.add_argument("--data-dir", default=None)
     p.add_argument("--limit", type=int, default=0, help="use only N train / N dev rows (smoke test)")
     p.add_argument("--save-model", action="store_true")
+    p.add_argument("--eval-test", action="store_true",
+                   help="week 4 only: also score the final model on test.parquet")
     args = p.parse_args()
 
     data_dir = find_data_dir(args.data_dir)
     train_df = pd.read_parquet(data_dir / "train.parquet")
-    dev_df = pd.read_parquet(data_dir / "dev.parquet")  # test.parquet is NOT touched until week 4
+    dev_df = pd.read_parquet(data_dir / "dev.parquet")
+    # test.parquet is only read with --eval-test (week 4), so earlier weeks never touched it.
+    test_df = pd.read_parquet(data_dir / "test.parquet") if args.eval_test else None
     if args.limit:
         train_df = train_df.sample(n=args.limit, random_state=0).reset_index(drop=True)
         dev_df = dev_df.sample(n=min(args.limit, len(dev_df)), random_state=0).reset_index(drop=True)
+        if test_df is not None:
+            test_df = test_df.sample(n=min(args.limit, len(test_df)), random_state=0).reset_index(drop=True)
     print(f"data: {data_dir}  train={len(train_df)}  dev={len(dev_df)}  "
+          f"test={len(test_df) if test_df is not None else 'not used'}  "
           f"GPU={torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'none'}")
 
     tokenizer = AutoTokenizer.from_pretrained(args.model)
-    scores = [train_one(args, seed, train_df, dev_df, tokenizer)["macro_f1"] for seed in args.seeds]
+    scores = [train_one(args, seed, train_df, dev_df, tokenizer, test_df)["macro_f1"] for seed in args.seeds]
 
     if len(scores) > 1:
         print(f"\nmacro-F1 over {len(scores)} seeds: {np.mean(scores):.4f} ± {np.std(scores, ddof=1):.4f}  {scores}")
