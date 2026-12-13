@@ -1,0 +1,49 @@
+{
+  "seeds": {
+    "per_seed_macro_f1": {
+      "42": 0.8373,
+      "43": 0.831,
+      "44": 0.8349
+    },
+    "ensemble_macro_f1": 0.8354,
+    "seeds_wrong_distribution": {
+      "0": 2775,
+      "1": 94,
+      "2": 78,
+      "3": 229
+    },
+    "errors_in_any_seed": 401,
+    "errors_in_all_seeds": 229,
+    "share_stable": 0.571
+  },
+  "threshold": {
+    "macro_f1_at_0.5_mean": 0.8344,
+    "best_threshold_mean_curve": 0.39,
+    "macro_f1_at_best_mean": 0.8354,
+    "best_threshold_per_seed": {
+      "42": 0.38,
+      "43": 0.21,
+      "44": 0.36
+    },
+    "cv_gain_over_0.5_per_seed": {
+      "42": 0.0002,
+      "43": -0.0062,
+      "44": -0.0056
+    },
+    "cv_gain_over_0.5_mean": -0.0038
+  },
+  "tfidf_vs_berturk_s42": null,
+  "balanced_best_threshold": 0.56,
+  "top_false_positives_categories": {
+    "harsh_criticism": 27,
+    "banter_slang": 9,
+    "likely_label_noise": 7,
+    "insult_word_not_offensive": 4,
+    "other": 3
+  },
+  "top_false_negatives_categories": {
+    "implicit_or_sarcastic": 31,
+    "likely_label_noise": 13,
+    "slang_or_codemix": 6
+  }
+}

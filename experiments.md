@@ -48,3 +48,64 @@ Per-seed macro-F1 (main setting): 0.8373 / 0.8310 / 0.8349.
 - Cost: ~14.5 GPU-minutes per run vs ~0.1 CPU-minutes for TF-IDF.
 - Dev scores are close to the published best (~0.82), but that number is on the official **test** set,
   so the real comparison waits for week 4.
+
+## Week 3: Error analysis (dev)
+
+Script: `uv run python -m turkish_offensive_clf.error_analysis`, which reads `results/preds/` and writes
+`results/error_analysis/` (report.md, summary.json, CSVs, two figures). Main setting = BERTurk lr 2e-5,
+seeds 42/43/44, threshold 0.5 unless noted.
+
+| Question | Result | Decision |
+|----------|--------|----------|
+| Are errors seed noise? | 401 dev tweets are wrong in ≥1 seed, **229 (57%) in all 3 seeds** | most errors are systematic |
+| Average the 3 seeds? | ensemble macro-F1 0.8354 vs 0.8344 mean of single runs | +0.001 for 3× cost → no |
+| Tune the threshold? | best on dev t=0.39 (0.8354); per seed 0.21–0.38; **5-fold CV on dev: −0.004 vs t=0.5** | keep **0.5** |
+| FP or FN? | seed 42: 105 FP vs 198 FN; FP rate 4.1% of NOT, **FN rate 32.3% of OFF** | recall is the weak side |
+| Fewer epochs? | dev macro-F1 after epoch 1: 0.8305 (mean of seeds) vs 0.8344 after epoch 3 | note for later, cost ÷3 |
+
+![threshold curve](results/error_analysis/threshold_curve.png)
+
+**Slices** (seed 42; rough regex lexicons after Turkish lowercasing, see `error_analysis.py`):
+
+| Slice | n | OFF % | FP rate (of NOT) | FN rate (of OFF) |
+|-------|---|-------|------------------|------------------|
+| all | 3176 | 19.3 | 4.1% | 32.3% |
+| has profanity (amk, aq, sik-, orospu, …) | 119 | 93.3 | 3 of 8 | **0%** |
+| no profanity | 3057 | 16.4 | 4.0% | **39.4%** |
+| has insult word (salak, aptal, şerefsiz, …) | 107 | 74.8 | 25.9% | 12.5% |
+| has emoji | 452 | 12.8 | 2.5% | **44.8%** |
+| no emoji | 2724 | 20.4 | 4.4% | 31.0% |
+
+`@USER` mentions, hashtags and tweet length change the error rates by only a few points.
+
+**Manual reading** of the 50 most confident false positives and false negatives (mean prob of 3 seeds;
+first-pass labels in `results/error_analysis/top_false_*_annotated.csv`):
+
+| Error type | Category | Count / 50 | Example |
+|------------|----------|-----------:|---------|
+| FP | harsh criticism without insult (politics, football) | 27 | "Kesinlikle Galatasaray'a seviyesinde değil…" |
+| FP | banter / slang (lan, ulen, moruk, self-mocking 😂) | 9 | "…acı çekiyor lan. Kulağımı kanattınız insafsızlar 😂" |
+| FP | likely label noise (profanity, gold NOT) | 7 | "Dünya kupası bi başla amk artık ya…" |
+| FP | insult word used about nobody / oneself | 4 | "…bunun adi aptallik oluyo…" |
+| FP | other | 3 | |
+| FN | implicit offense: sarcasm, mockery, insinuation, wishing harm | 31 | "Ne bileyim sen hastayım deyince bende veteriner okumaya karar verdim" |
+| FN | likely label noise (nothing offensive visible) | 13 | "kampüse bayılıyorum çok az yaşlı var çünkü" |
+| FN | slang / English code-mixing (keko, loser, fucking) | 6 | "…gerçek loserlar böyle bir kahvaltı yapar…" |
+
+TF-IDF (`tfidf_char_bal`) vs BERTurk seed 42, same dev tweets: _fill in from `summary.json` →
+`tfidf_vs_berturk_s42` after running the script locally (needs `data/processed/`)._
+
+## Takeaways (week 3)
+- The model has learned explicit cues well: every OFF tweet with a profanity word is caught (FN 0%),
+  but **39% of OFF tweets without profanity are missed**. Most confident misses are sarcasm, mockery
+  or insinuation, which need context or world knowledge.
+- False positives are mostly **angry but non-insulting** tweets (politics, football) and friendly
+  slang (lan, moruk). The model reads tone and strong words, not who is being attacked.
+- About 1 in 5 of the most confident errors (20/100) look like **annotation noise**; e.g. untargeted
+  profanity like "amk" labelled NOT, although the OffensEval guidelines count profanity as offensive.
+  This caps the reachable score and makes small dev differences (±0.005) unreliable.
+- Probabilities are very confident (most tweets < 0.05 or > 0.95), so moving the threshold only shifts a
+  few borderline tweets: the dev curve is flat between ~0.25 and ~0.7 and CV-tuned thresholds do not
+  beat 0.5. 66 true-OFF tweets sit below 0.025 and no threshold can rescue them.
+- Seed averaging and threshold tuning both give ≤0.001 → **week 4 uses the plain setting**
+  (lr 2e-5, 3 epochs, threshold 0.5, 3 seeds) on the official test set, run once.
