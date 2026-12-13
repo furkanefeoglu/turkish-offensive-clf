@@ -92,8 +92,15 @@ first-pass labels in `results/error_analysis/top_false_*_annotated.csv`):
 | FN | likely label noise (nothing offensive visible) | 13 | "kampüse bayılıyorum çok az yaşlı var çünkü" |
 | FN | slang / English code-mixing (keko, loser, fucking) | 6 | "…gerçek loserlar böyle bir kahvaltı yapar…" |
 
-TF-IDF (`tfidf_char_bal`) vs BERTurk seed 42, same dev tweets: _fill in from `summary.json` →
-`tfidf_vs_berturk_s42` after running the script locally (needs `data/processed/`)._
+**TF-IDF (`tfidf_char_bal`) vs BERTurk seed 42**, same 3,176 dev tweets (TF-IDF retrained, macro-F1 0.7498 as in week 1):
+
+| | true NOT | true OFF | total |
+|---|---:|---:|---:|
+| TF-IDF wrong, BERTurk right (fixed) | 291 | 69 | 360 |
+| TF-IDF right, BERTurk wrong (broken) | 34 | 82 | 116 |
+| both wrong | | | 187 |
+
+BERTurk makes 303 errors vs 547 for TF-IDF; 187 of its 303 errors (62%) are also TF-IDF errors.
 
 ## Takeaways (week 3)
 - The model has learned explicit cues well: every OFF tweet with a profanity word is caught (FN 0%),
@@ -107,5 +114,8 @@ TF-IDF (`tfidf_char_bal`) vs BERTurk seed 42, same dev tweets: _fill in from `su
 - Probabilities are very confident (most tweets < 0.05 or > 0.95), so moving the threshold only shifts a
   few borderline tweets: the dev curve is flat between ~0.25 and ~0.7 and CV-tuned thresholds do not
   beat 0.5. 66 true-OFF tweets sit below 0.025 and no threshold can rescue them.
+- Against TF-IDF, the gain is almost all **fixed false alarms**: BERTurk corrects 291 NOT tweets that TF-IDF
+  flagged, but on OFF tweets it fixes 69 and breaks 82, so it catches slightly fewer OFF tweets overall.
+  Better context helps BERTurk avoid flagging harmless tweets; it does not yet help find hidden offense.
 - Seed averaging and threshold tuning both give ≤0.001 → **week 4 uses the plain setting**
   (lr 2e-5, 3 epochs, threshold 0.5, 3 seeds) on the official test set, run once.
