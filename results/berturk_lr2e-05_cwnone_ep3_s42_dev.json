@@ -1,0 +1,36 @@
+{
+  "model": "berturk_lr2e-05_cwnone_ep3_s42",
+  "split": "dev",
+  "n": 3176,
+  "macro_f1": 0.8373,
+  "accuracy": 0.9046,
+  "off_precision": 0.7981,
+  "off_recall": 0.677,
+  "off_f1": 0.7326,
+  "confusion_matrix": [
+    [
+      2458,
+      105
+    ],
+    [
+      198,
+      415
+    ]
+  ],
+  "base_model": "dbmdz/bert-base-turkish-cased",
+  "seed": 42,
+  "lr": 2e-05,
+  "epochs": 3,
+  "batch_size": 32,
+  "max_length": 128,
+  "warmup_ratio": 0.1,
+  "weight_decay": 0.01,
+  "class_weight": "none",
+  "dev_macro_f1_per_epoch": [
+    0.8361,
+    0.8329,
+    0.8373
+  ],
+  "train_seconds": 865.6,
+  "gpu": "2x Tesla T4"
+}
