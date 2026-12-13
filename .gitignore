@@ -11,3 +11,6 @@ wheels/
 
 # Data (regenerate with: uv run python -m turkish_offensive_clf.data)
 data/
+
+# Saved fine-tuned models (too big for git; push to HF Hub instead)
+models/

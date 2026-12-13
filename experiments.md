@@ -17,3 +17,14 @@ The official test set is used once, at the end (week 4).
 - Character n-grams beat word n-grams (+0.03–0.06). Likely reasons: Turkish agglutination
   (*orospu / orospuluk / orospunun* share sub-strings) and creative spelling of profanity (*aq, amk, awq, siktimin*).
 - Remaining errors: ~360 false positives and ~185 false negatives on dev → to be inspected in week 3.
+
+## Week 2: BERTurk fine-tuning (Kaggle GPU)
+
+Base model `dbmdz/bert-base-turkish-cased`, HF `Trainer`, code in `src/turkish_offensive_clf/finetune.py`,
+run via `notebooks/02_kaggle_finetune.ipynb`. Default: lr 2e-5, 3 epochs, batch 32, max_length 128,
+warm-up 10%, weight decay 0.01, fp16. Score = model after the last epoch (no best-epoch picking on dev).
+Mean ± std over seeds from `uv run python -m turkish_offensive_clf.summarize`.
+
+| Date | Setting | Seeds | Macro-F1 | Acc | OFF P / R | Notes |
+|------|---------|-------|----------|-----|-----------|-------|
+| | | | | | | |
