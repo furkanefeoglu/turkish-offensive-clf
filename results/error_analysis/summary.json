@@ -32,7 +32,16 @@
     },
     "cv_gain_over_0.5_mean": -0.0038
   },
-  "tfidf_vs_berturk_s42": null,
+  "tfidf_vs_berturk_s42": {
+    "tfidf_macro_f1_check": 0.7498,
+    "both_wrong": 187,
+    "only_tfidf_wrong (BERTurk fixes)": 360,
+    "only_berturk_wrong (BERTurk breaks)": 116,
+    "fixed_true_NOT": 291,
+    "broken_true_NOT": 34,
+    "fixed_true_OFF": 69,
+    "broken_true_OFF": 82
+  },
   "balanced_best_threshold": 0.56,
   "top_false_positives_categories": {
     "harsh_criticism": 27,

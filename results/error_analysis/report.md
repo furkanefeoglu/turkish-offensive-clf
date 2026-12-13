@@ -77,3 +77,17 @@
 | implicit_or_sarcastic | 31 |
 | likely_label_noise | 13 |
 | slang_or_codemix | 6 |
+
+## TF-IDF (tfidf_char_bal) vs BERTurk seed 42
+```json
+{
+  "tfidf_macro_f1_check": 0.7498,
+  "both_wrong": 187,
+  "only_tfidf_wrong (BERTurk fixes)": 360,
+  "only_berturk_wrong (BERTurk breaks)": 116,
+  "fixed_true_NOT": 291,
+  "broken_true_NOT": 34,
+  "fixed_true_OFF": 69,
+  "broken_true_OFF": 82
+}
+```
