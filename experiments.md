@@ -172,3 +172,28 @@ BERTurk vs TF-IDF comparison. The runs were **not** repeated, to keep the test s
   close to the top of the shared task; we cannot claim it is clearly worse or equal.
 - Dev was optimistic even though no epoch or threshold was picked on it, and only for BERTurk. The week-2
   setting was chosen on dev, and dev is a random 10% of the training file. The test number is the one to quote.
+
+## Week 5: Gemini zero/few-shot and release model
+
+**Protocol, fixed before running:** `llm_compare.py` sends Gemini (`gemini-3.7-flash`, temperature 0)
+the OffensEval subtask-A definition and asks for OFF/NOT per tweet, 25 tweets per request, JSON output
+with a schema. Few-shot adds 8 fixed train tweets (4 OFF, 4 NOT, seed 0). Both modes run on the full dev
+set; the better one on dev macro-F1 runs **once** on test. The prompt is not edited after that.
+Tweets with no valid answer count as NOT and are reported.
+
+| Model | Split | Macro-F1 | Acc | OFF P / R | Missing answers | Notes |
+|-------|-------|----------|-----|-----------|-----------------|-------|
+| gemini zero-shot | dev | | | | | |
+| gemini few-shot | dev | | | | | |
+| gemini best mode | test | | | | | |
+| BERTurk (week 4) | test | 0.8110 ± 0.0072 | 0.882 | 0.728 / 0.666 | – | reference |
+
+**Release model:** `notebooks/05_kaggle_release.ipynb` retrains the main setting with seed 42
+(`--tag release --save-model --eval-test`) and uploads it to the Hugging Face Hub. Training is
+deterministic (week 4 reproduced week 2 on dev to 4 decimals), so this is the week-4 seed-42 model again;
+`--eval-test` only re-creates its lost per-tweet test predictions and confirms the published model's
+score. No setting is chosen from it.
+
+| Run | Dev macro-F1 | Test macro-F1 | Same as week 4? |
+|-----|--------------|---------------|-----------------|
+| berturk_release seed 42 | | | |

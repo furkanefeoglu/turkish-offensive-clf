@@ -14,3 +14,6 @@ data/
 
 # Saved fine-tuned models (too big for git; push to HF Hub instead)
 models/
+
+# API keys (GEMINI_API_KEY for llm_compare.py)
+.env
