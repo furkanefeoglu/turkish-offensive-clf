@@ -1,0 +1,27 @@
+{
+  "model": "tfidf_word_bal",
+  "split": "test",
+  "n": 3528,
+  "macro_f1": 0.7151,
+  "accuracy": 0.8019,
+  "off_precision": 0.5098,
+  "off_recall": 0.6159,
+  "off_f1": 0.5579,
+  "confusion_matrix": [
+    [
+      2388,
+      424
+    ],
+    [
+      275,
+      441
+    ]
+  ],
+  "vectorizer": {
+    "analyzer": "word",
+    "ngram_range": "(1, 2)",
+    "min_df": "2"
+  },
+  "class_weight": "balanced",
+  "train_seconds": 1.0
+}

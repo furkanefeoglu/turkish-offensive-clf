@@ -1,0 +1,20 @@
+{
+  "model": "majority",
+  "split": "test",
+  "n": 3528,
+  "macro_f1": 0.4435,
+  "accuracy": 0.7971,
+  "off_precision": 0.0,
+  "off_recall": 0.0,
+  "off_f1": 0.0,
+  "confusion_matrix": [
+    [
+      2812,
+      0
+    ],
+    [
+      716,
+      0
+    ]
+  ]
+}

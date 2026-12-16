@@ -1,0 +1,27 @@
+{
+  "model": "tfidf_char_bal",
+  "split": "test",
+  "n": 3528,
+  "macro_f1": 0.7589,
+  "accuracy": 0.8311,
+  "off_precision": 0.568,
+  "off_recall": 0.6997,
+  "off_f1": 0.627,
+  "confusion_matrix": [
+    [
+      2431,
+      381
+    ],
+    [
+      215,
+      501
+    ]
+  ],
+  "vectorizer": {
+    "analyzer": "char_wb",
+    "ngram_range": "(2, 5)",
+    "min_df": "2"
+  },
+  "class_weight": "balanced",
+  "train_seconds": 4.8
+}
