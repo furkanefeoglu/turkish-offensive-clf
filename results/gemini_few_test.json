@@ -1,0 +1,26 @@
+{
+  "model": "gemini_few",
+  "split": "test",
+  "n": 3528,
+  "macro_f1": 0.8501,
+  "accuracy": 0.9124,
+  "off_precision": 0.879,
+  "off_recall": 0.6592,
+  "off_f1": 0.7534,
+  "confusion_matrix": [
+    [
+      2747,
+      65
+    ],
+    [
+      244,
+      472
+    ]
+  ],
+  "llm": "gemini-3.7-flash",
+  "mode": "few",
+  "n_shots": 8,
+  "batch_size": 25,
+  "n_missing_answers": 1,
+  "seconds": 396.7
+}

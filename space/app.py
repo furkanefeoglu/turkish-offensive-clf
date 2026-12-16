@@ -4,7 +4,7 @@ import os
 import gradio as gr
 from transformers import pipeline
 
-MODEL_ID = os.getenv("MODEL_ID", "HF_USER/berturk-offensive-tr")
+MODEL_ID = os.getenv("MODEL_ID", "furkanefeoglu/berturk-offensive-tr")
 clf = pipeline("text-classification", model=MODEL_ID, top_k=None)  # top_k=None -> both labels
 
 EXAMPLES = [

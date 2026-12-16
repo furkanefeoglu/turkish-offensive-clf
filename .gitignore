@@ -17,3 +17,8 @@ models/
 
 # API keys (GEMINI_API_KEY for llm_compare.py)
 .env
+
+# Smoke-test outputs
+results/smoke_*
+results/preds/smoke_*
+results/llm_cache/smoke_*

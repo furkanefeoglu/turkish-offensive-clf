@@ -1,0 +1,26 @@
+{
+  "model": "gemini_zero",
+  "split": "dev",
+  "n": 3176,
+  "macro_f1": 0.8375,
+  "accuracy": 0.9103,
+  "off_precision": 0.8744,
+  "off_recall": 0.6248,
+  "off_f1": 0.7288,
+  "confusion_matrix": [
+    [
+      2508,
+      55
+    ],
+    [
+      230,
+      383
+    ]
+  ],
+  "llm": "gemini-3.7-flash",
+  "mode": "zero",
+  "n_shots": 0,
+  "batch_size": 25,
+  "n_missing_answers": 0,
+  "seconds": 337.1
+}

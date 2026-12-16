@@ -183,9 +183,9 @@ Tweets with no valid answer count as NOT and are reported.
 
 | Model | Split | Macro-F1 | Acc | OFF P / R | Missing answers | Notes |
 |-------|-------|----------|-----|-----------|-----------------|-------|
-| gemini zero-shot | dev | | | | | |
-| gemini few-shot | dev | | | | | |
-| gemini best mode | test | | | | | |
+| gemini zero-shot | dev | 0.8375 | 0.910 | 0.874 / 0.625 | 0 | 337 s, already ≈ BERTurk dev (0.834) |
+| **gemini few-shot** | dev | **0.8417** | 0.912 | 0.871 / 0.638 | 0 | 370 s (225 tweets from an interrupted first run were cached) → **goes to test** |
+| **gemini few-shot** | test | **0.8501** (95% CI 0.834–0.865) | 0.912 | 0.879 / 0.659 | 1 (id 3307, counted as NOT) | run once; TN/FP/FN/TP 2747 / 65 / 244 / 472 |
 | BERTurk (week 4) | test | 0.8110 ± 0.0072 | 0.882 | 0.728 / 0.666 | – | reference |
 
 **Release model:** `notebooks/05_kaggle_release.ipynb` retrains the main setting with seed 42
@@ -197,3 +197,19 @@ score. No setting is chosen from it.
 | Run | Dev macro-F1 | Test macro-F1 | Same as week 4? |
 |-----|--------------|---------------|-----------------|
 | berturk_release seed 42 | | | |
+
+## Takeaways (week 5)
+- **Gemini 3.7 Flash with 8 examples and no training beats fine-tuned BERTurk on the official test set:
+  0.850 vs 0.811 ± 0.007 macro-F1** (+0.039). Its 95% interval (0.834–0.865) lies above BERTurk's mean and
+  above the best OffensEval 2020 system (Galileo, 0.826). Zero-shot was already level with BERTurk on dev
+  (0.8375 vs 0.8344); the 8 examples added +0.004 on dev.
+- The gain comes from **precision**, not recall: OFF precision 0.879 vs 0.728 (BERTurk), recall 0.659 vs
+  0.666. FP on test: 65 (Gemini) vs 163–192 (BERTurk seeds). Gemini is much better at not flagging harsh but
+  non-insulting tweets, the main BERTurk error type from week 3; it misses implicit offense about as often.
+- Unlike BERTurk, Gemini did **not** drop from dev to test (0.842 → 0.850), like TF-IDF.
+- **Caveat: possible data contamination.** The dataset has been public since 2020, so Gemini may have seen
+  these tweets (and maybe labels) during pre-training. We cannot check this. BERTurk and TF-IDF only saw the
+  training split. The result shows what an off-the-shelf LLM gives on this benchmark, not proof that it
+  generalises better to new Turkish tweets.
+- Trade-offs: Gemini needs no GPU or labelled training set, but is paid per token (about 6.5 min per 3.5k tweets here), needs network access, and the model can change or be retired; BERTurk runs
+  offline on CPU in milliseconds per tweet for free.
