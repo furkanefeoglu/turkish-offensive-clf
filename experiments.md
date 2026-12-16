@@ -196,7 +196,7 @@ score. No setting is chosen from it.
 
 | Run | Dev macro-F1 | Test macro-F1 | Same as week 4? |
 |-----|--------------|---------------|-----------------|
-| berturk_release seed 42 | | | |
+| berturk_release seed 42 | 0.8373 | 0.8114 | **yes, identical** (test TN/FP/FN/TP 2649 / 163 / 248 / 468; 882 s on 2× T4) |
 
 ## Takeaways (week 5)
 - **Gemini 3.7 Flash with 8 examples and no training beats fine-tuned BERTurk on the official test set:

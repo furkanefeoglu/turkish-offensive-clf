@@ -86,12 +86,13 @@ src/turkish_offensive_clf/
   baselines.py       majority + TF-IDF baselines (--split dev|test)
   finetune.py        BERTurk fine-tuning (HF Trainer), runs on Kaggle/Colab GPU
   llm_compare.py     Gemini zero-/few-shot labelling with the same evaluate()
+  export_onnx.py     ONNX + 8-bit export of the Hub model for the browser demo
   summarize.py       mean ± std over seeds as a markdown table
   error_analysis.py  seeds overlap, threshold curve, slices, FP/FN lists
   test_report.py     test-set report from saved predictions
 notebooks/           01 EDA, 02 Kaggle fine-tuning, 04 Kaggle test run, 05 release model to the Hub
 hub/model_card.md    model card for the Hugging Face Hub
-space/               Gradio demo (Hugging Face Space)
+space/               browser demo (static Hugging Face Space, transformers.js + 8-bit ONNX)
 results/             metrics JSON, dev predictions, error analysis outputs
 experiments.md       full experiment log with decisions and takeaways
 ```

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turkish Offensive Language Detector</title>
+<style>
+  :root { --off: #c0392b; --not: #2e7d32; --muted: #666; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #222; line-height: 1.5; }
+  h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+  .sub { color: var(--muted); margin-top: 0; }
+  textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .6rem; border: 1px solid #ccc; border-radius: 6px; }
+  button { font: inherit; padding: .5rem 1.2rem; border: 0; border-radius: 6px; background: #222; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  .examples button { background: #eee; color: #222; margin: .2rem .2rem 0 0; font-size: .85rem; padding: .3rem .6rem; text-align: left; }
+  #status { color: var(--muted); font-size: .9rem; margin: .5rem 0; }
+  .bar { height: 1.6rem; border-radius: 4px; background: #eee; margin: .3rem 0; position: relative; overflow: hidden; }
+  .bar span { position: absolute; left: .5rem; top: .1rem; font-size: .9rem; }
+  .fill { height: 100%; }
+  #verdict { font-weight: 600; font-size: 1.2rem; margin-top: 1rem; }
+  footer { margin-top: 2rem; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<h1>Turkish Offensive Language Detector</h1>
+<p class="sub">BERTurk fine-tuned on OffensEval 2020 Turkish · test macro-F1 <b>0.811</b>
+  (TF-IDF baseline 0.759, best shared-task system 0.826). Runs entirely in your browser.</p>
+
+<textarea id="text" rows="3" placeholder="Bir tweet yazın..."></textarea>
+<p><button id="go" disabled>Classify</button></p>
+<div class="examples" id="examples"></div>
+<div id="status">Loading model (~110 MB, first visit only)…</div>
+<div id="result"></div>
+
+<footer>
+  The model catches profanity reliably but misses many sarcastic or implicit insults, and sometimes flags harsh
+  criticism (politics, football). Not for automated moderation without human review.<br>
+  <a href="https://huggingface.co/furkanefeoglu/berturk-offensive-tr">Model card</a> ·
+  <a href="https://github.com/furkanefeoglu/turkish-offensive-clf">Code, experiments and error analysis</a>
+</footer>
+
+<script type="module">
+import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+
+const EXAMPLES = [
+  "Bugün hava çok güzel, sahilde yürüyüş yaptık.",
+  "@USER sen tam bir salaksın, konuşma artık",
+  "Hakem rezaletti, maç boyunca hep onlara çaldı.",
+  "Ne bileyim sen hastayım deyince ben de veteriner okumaya karar verdim",
+];
+const $ = (id) => document.getElementById(id);
+for (const ex of EXAMPLES) {
+  const b = document.createElement("button");
+  b.textContent = ex;
+  b.onclick = () => { $("text").value = ex; if (!$("go").disabled) run(); };
+  $("examples").appendChild(b);
+}
+
+let clf;
+try {
+  clf = await pipeline("text-classification", "furkanefeoglu/berturk-offensive-tr", { dtype: "q8" });
+  $("status").textContent = "Model ready.";
+  $("go").disabled = false;
+} catch (e) {
+  $("status").textContent = "Could not load the model: " + e.message;
+}
+
+async function run() {
+  const text = $("text").value.trim();
+  if (!text) return;
+  $("go").disabled = true;
+  const out = await clf(text, { top_k: 2 });
+  const p = Object.fromEntries(out.map((o) => [o.label, o.score]));
+  const off = p.OFF ?? 1 - (p.NOT ?? 0);
+  const row = (name, v, color) =>
+    `<div class="bar"><div class="fill" style="width:${(v * 100).toFixed(1)}%;background:${color}33"></div>` +
+    `<span>${name}: ${(v * 100).toFixed(1)}%</span></div>`;
+  $("result").innerHTML =
+    `<div id="verdict" style="color:${off >= 0.5 ? "var(--off)" : "var(--not)"}">` +
+    `${off >= 0.5 ? "Offensive (OFF)" : "Not offensive (NOT)"}</div>` +
+    row("Offensive", off, "#c0392b") + row("Not offensive", 1 - off, "#2e7d32");
+  $("go").disabled = false;
+}
+$("go").onclick = run;
+$("text").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) run(); });
+</script>
+</body>
+</html>
