@@ -22,3 +22,6 @@ models/
 results/smoke_*
 results/preds/smoke_*
 results/llm_cache/smoke_*
+
+# Editor settings
+.vscode/
