@@ -1,7 +1,7 @@
 [project]
 name = "turkish-offensive-clf"
 version = "0.1.0"
-description = "Add your description here"
+description = "Turkish offensive language detection (OffensEval-TR 2020): fine-tuned BERTurk vs TF-IDF baselines"
 readme = "README.md"
 authors = [
     { name = "Furkan Efeoğlu", email = "efeoglu23@itu.edu.tr" }
@@ -15,9 +15,6 @@ dependencies = [
     "scikit-learn>=1.10.0",
 ]
 
-[project.scripts]
-turkish-offensive-clf = "turkish_offensive_clf:main"
-
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
@@ -25,4 +22,5 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "ipykernel>=7.4.0",
+    "pytest>=9.2.0",
 ]

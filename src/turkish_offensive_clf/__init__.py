@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from turkish-offensive-clf!")
+"""Turkish offensive language detection on OffensEval-TR 2020: BERTurk vs TF-IDF baselines."""
