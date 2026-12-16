@@ -133,12 +133,42 @@ No setting is changed after seeing these numbers.
 Runs: `notebooks/04_kaggle_test.ipynb` (Kaggle, `finetune.py --tag final --eval-test --seeds 42 43 44`),
 then locally `baselines.py --split test` and `test_report.py` (writes `results/test_report/`).
 
-| Model | Seeds | Test macro-F1 | 95% CI | Acc | OFF P / R | Dev macro-F1 (same runs) |
-|-------|-------|---------------|--------|-----|-----------|--------------------------|
-| majority | – | | – | | | 0.4466 |
-| tfidf_char_bal | – | | – | | | 0.7498 |
-| **BERTurk, main setting** | 42, 43, 44 | | | | | |
-| Galileo (published best, OffensEval 2020) | – | 0.8258 | – | – | – | – |
+| Model | Seeds | Test macro-F1 | Acc | OFF P / R | Dev macro-F1 (same runs) |
+|-------|-------|---------------|-----|-----------|--------------------------|
+| majority | – | 0.4435 | 0.797 | 0.000 / 0.000 | 0.4466 |
+| tfidf_char_bal | – | 0.7589 | 0.831 | 0.568 / 0.700 | 0.7498 |
+| **BERTurk, main setting** | 42, 43, 44 | **0.8110 ± 0.0072** | 0.882 ± 0.005 | 0.728 / 0.666 | 0.8344 ± 0.0032 |
+| Galileo (published best, OffensEval 2020) | – | 0.8258 | – | – | – |
+
+Per seed (test confusion matrices from the notebook log; 95% interval = bootstrap over the 4 confusion-matrix
+cells, 20,000 samples, i.e. resampling test tweets for that one run):
+
+| Seed | Test macro-F1 | 95% interval | TN / FP / FN / TP | Dev macro-F1 |
+|------|---------------|--------------|-------------------|--------------|
+| 42 | 0.8114 | 0.795–0.828 | 2649 / 163 / 248 / 468 | 0.8373 |
+| 43 | 0.8036 | 0.787–0.820 | 2620 / 192 / 244 / 472 | 0.8310 |
+| 44 | 0.8179 | 0.801–0.834 | 2631 / 181 / 225 / 491 | 0.8349 |
+| tfidf_char_bal | 0.7589 | 0.742–0.776 | 2431 / 381 / 215 / 501 | 0.7498 |
+
+The retrained runs reproduce week 2 exactly on dev (0.8373 / 0.8310 / 0.8349). ~14.0 min per run on Kaggle T4 x2.
+
+**Missing:** the per-tweet test predictions were lost (the Kaggle session apparently restarted after the run
+and cleared `/kaggle/working` before `results.zip` was downloaded). The numbers above come from the notebook's
+log. So `test_report.py` was not run: no interval for the seed mean, no test slices and no paired
+BERTurk vs TF-IDF comparison. The runs were **not** repeated, to keep the test set single-use.
 
 ## Takeaways (week 4)
-- _to be written from the results_
+- On the official test set BERTurk scores **0.811 ± 0.007** macro-F1, **0.023 below its dev score** (0.834).
+  The drop is mainly in false alarms: FP rate on NOT tweets goes from 4.6% (dev) to 6.4% (test), OFF precision
+  0.779 → 0.728. The FN rate barely moves (31.5% → 33.4%). Without per-tweet predictions we cannot check
+  whether the new false alarms are the same kind as on dev (harsh but non-insulting tweets, week 3).
+- TF-IDF does **not** drop on test (0.750 dev → 0.759 test), so the test set is not simply harder for every
+  model. BERTurk's lead shrinks from +0.085 on dev to **+0.052** on test; its weakest seed is still far above
+  TF-IDF's 95% interval.
+- Seed spread is larger on test (std 0.007 vs 0.003 on dev; 0.804–0.818), so a single-run test score can move
+  by about ±0.014, and each run's own sampling interval is about ±0.016.
+- The best OffensEval 2020 system (Galileo, 0.8258) is **0.015 above** our mean and above every seed, but it
+  lies inside the 95% interval of seeds 42 and 44. So a single base-size BERTurk with default settings is
+  close to the top of the shared task; we cannot claim it is clearly worse or equal.
+- Dev was optimistic even though no epoch or threshold was picked on it, and only for BERTurk. The week-2
+  setting was chosen on dev, and dev is a random 10% of the training file. The test number is the one to quote.
